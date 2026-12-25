@@ -8,3 +8,21 @@ export class Apperror extends Error{
     }
 
 }
+export class Badreq extends Apperror {
+    constructor(message , code = "BAD_REQUEST"){
+        super(message, 400, 'Bad Request')
+    }
+}
+
+
+export class ConflictError extends Apperror{
+    constructor(message, code = "CONFLICT"){
+        super(message, 409, code)
+    }
+}
+
+export class ServiceUnavailableError extends Apperror{
+    constructor ( message , code = "SERVICE_UNAVAILABLE"){
+        super(message, 503, code)
+    }   
+}
