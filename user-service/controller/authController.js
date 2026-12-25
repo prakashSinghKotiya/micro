@@ -1,4 +1,6 @@
+import { sendotp, verifyOTP } from "../services/auth.Service.js";
 import { Badreq } from "../utils/error";
+
 
 
 
@@ -10,13 +12,37 @@ const cookieOptions = (maxAge) => ({
      sameSite: isProd ? 'strict' : 'lax',
      maxAge,
 });
-export const  sendOtp = (req,res,next)=>{
+
+
+export const  generateOtp = async(req,res,next)=>{
 
     const  {gmail , firstname , lastname , otp , password } = req.body 
 
     if(!gmail || !firstname || !lastname || !otp || !password ) {
         throw new Badreq('All fields are required', 400)
     }
-    // logic to send otp 
+    const {otpSessionId}  = sendotp(gmail , firstname , lastname , otp , password)
+
+    res.cookie("otp_session", otpSessionId, cookieOptions(10 * 60 * 1000  )).status(200).json({
+        success:true,
+        message:'otp sent to your email'
+    })
+}
+
+
+export const  verify = async(req,res,next)=>{
+
+    const  {otp  } = req.body 
+    const sessionId = req.coookie.otp_session 
+
+    const user = await verifyOTP(otp , sessionId) // inside this only we re registering user ,creating acc   this user is created user detail
+
+     res.clearCookie("otp_session");
+     return res.status(201).json({
+          success: true,
+          message: "User Account created successfully",
+          data: user
+     })
+   
 
 }
