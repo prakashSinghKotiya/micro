@@ -1,4 +1,5 @@
 import { sendotp, verifyOTP } from "../services/auth.Service.js";
+import { getDeviceFingerprint } from "../utils/deviceFingerPrint.js";
 import { Badreq } from "../utils/error";
 
 
@@ -46,3 +47,27 @@ export const  verify = async(req,res,next)=>{
    
 
 }
+
+
+export const  Login = async(req,res,next)=>{
+
+       const {email, password} = req.body;
+     if(!email || !password){
+          throw new BadRequestError("Email and Password are required")
+     }
+
+    const deviceId = getDeviceFingerprint(req);
+     const {accessToken, refreshToken, loggedInUser} = await authLogin(email, password, deviceId);
+     res.cookie("accessToken", accessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000))
+     res.cookie("refreshToken", refreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000))
+     .status(200).json({
+          success: true,
+          message: "Logged in successfully",
+          loggedInUser
+     })
+
+
+   
+
+}
+
