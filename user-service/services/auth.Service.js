@@ -1,4 +1,6 @@
 import { prisma } from "../config/prisma.js"
+import { reqireredis } from "../utils/cache.js";
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../utils/jwtAuth.js";
 import { generateAndStoreOtp, verifyotp } from "../utils/otp.js";
 import bcrypt from "bcrypt"
 
@@ -67,5 +69,57 @@ export const authLogin = async(email, password, deviceId)=>{
      if(!passwordcheck){
           throw new UnauthorizedError("Invalid email or password", "INVALID_CREDENTIALS");
      }
+
+    const accessToken = generateAccessToken(existingUser.id);
+     const refreshToken = generateRefreshToken(existingUser.id);
+     const {jti} = jwt.decode(refreshToken); // findind the jti from acess token , we store this in redis for refresh token
+
+
+     await reqireredis("session creation" ,()=>{
+
+        redis.set(`refresh:${existingUser.id}:${deviceId}`, jti, 'EX', config.REFRESH_TOKEN_EXP_SEC) // saving refresh token  
+       
+        // to redis with unique id jti will be helpful for  refreshing the token
+
+     })
+
+     const { password: _password , ...existingUser} = existingUser //Destructuring with Rest Syntax hiding pass field 
+
+     return { accessToken, refreshToken, loggedInUser: existingUser } // returning  to controller 
+
+
+}
+
+
+export const rotateRefToken = async(refreshtoken,deviceId)=>{
+
+    const {id:userId , jti} = verifyRefreshToken(refreshToken); // findind the jti from acess token , we store this in redis for refresh token
+    
+    return requireRedis('token rotation', async () => {
+          const storedJti = await redis.get(`refresh:${userId}:${deviceId}`);
+
+          if(!storedJti){
+               throw new ForbiddenError("Session Expired", "Login AGAIN")
+          }
+          if(storedJti !== jti){
+               await redis.del(`refresh:${userId}:${deviceId}`);
+               throw new ForbiddenError("Refresh token reused", "LOGIN AGAIN")
+          }
+
+
+        const accessToken = generateAccessToken(existingUser.id);
+        const refreshToken = generateRefreshToken(existingUser.id);
+        const {jti:newjti} = jwt.decode(refreshToken);
+       
+        await redis.set(`refresh:${userId}:${deviceId}`, newjti, 'EX', config.REFRESH_TOKEN_EXP_SEC) 
+
+
+     return { accessToken, refreshToken, } // returning  to controller 
+
+
+})}
+
+
+export const googleAuthLogin = async(idtoken, deviceId) => {
 
 }

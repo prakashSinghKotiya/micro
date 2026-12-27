@@ -1,4 +1,4 @@
-import { sendotp, verifyOTP } from "../services/auth.Service.js";
+import { rotateRefToken, sendotp, verifyOTP } from "../services/auth.Service.js";
 import { getDeviceFingerprint } from "../utils/deviceFingerPrint.js";
 import { Badreq } from "../utils/error";
 
@@ -66,8 +66,43 @@ export const  Login = async(req,res,next)=>{
           loggedInUser
      })
 
+}
 
-   
+export const  rotateRefreshtoken = async(req,res,next)=>{
+
+     const reftoken = req.cookie.refreshToken
+          if(!reftoken){
+          throw new UnauthorizedError("Refresh token is missing", "LOGIN AGAIN")
+     }
+    const deviceId = getDeviceFingerprint(req);
+
+    const { accessToken, refreshToken} = rotateRefToken(reftoken, deviceId)
+     res.cookie("accessToken", accessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000))
+     res.cookie("refreshToken", refreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000))
+     .status(200).json({
+          success: true,
+          message: "Access and Refresh token reissued",
+     })
 
 }
 
+
+export const  googleLogin = async(req,res,next)=>{
+
+       const {idtoken} = req.body;
+     if(!idtoken){
+          throw new BadRequestError("Email and Password are required")
+     }
+
+    const deviceId = getDeviceFingerprint(req);
+
+     const {accessToken, refreshToken, loggedInUser} = await googleAuthLogin(email, password, deviceId);
+     res.cookie("accessToken", accessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000))
+     res.cookie("refreshToken", refreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000))
+     .status(200).json({
+          success: true,
+          message: "Logged in successfully",
+          loggedInUser
+     })
+
+}
