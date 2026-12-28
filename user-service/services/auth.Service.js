@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js"
+import { NotificationProducer } from "../Kafka/Producer/notification.producer.js";
 import { reqireredis } from "../utils/cache.js";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../utils/jwtAuth.js";
 import { generateAndStoreOtp, verifyotp } from "../utils/otp.js";
@@ -18,7 +19,7 @@ export const sendotp = (gmail , firstname , lastname , otp , password )=>{
     const hashedPassword = await bcrypt.hash(password, 12);
      const meta = {firstName, lastName, email, hashedPassword};
      const {otp, otpSessionId} = await generateAndStoreOtp(meta);
-     await notificationProducer.sendOtpEmail(email, otp, (config.OTP_TTL) / 60);
+     await NotificationProducer.sendOtpEmail(email, otp, (config.OTP_TTL) / 60);
      logger.info(`OTP email queued for : ${email}`);
      return {otpSessionId}
 }
@@ -42,6 +43,8 @@ export const verifyOTP = async( otp , sessionId )=>{
 
         }
     })
+
+    await NotificationProducer.sendWelcomeEmail(metadata.email ,metadata.firstName)
 
     console.log(`User registered successfully : ${user.email}`)
      return user

@@ -13,9 +13,6 @@ if(!globalprisma){
 
     globalprisma.prisma = new PrismaClient({ adapter })
 
-
-
-
 }
 
 export const prisma = globalprisma.prisma
