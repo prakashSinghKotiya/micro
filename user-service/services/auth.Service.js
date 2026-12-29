@@ -81,14 +81,16 @@ export const authLogin = async(email, password, deviceId)=>{
      await reqireredis("session creation" ,()=>{
 
         redis.set(`refresh:${existingUser.id}:${deviceId}`, jti, 'EX', config.REFRESH_TOKEN_EXP_SEC) // saving refresh token  
+
        
         // to redis with unique id jti will be helpful for  refreshing the token
 
      })
 
-     const { password: _password , ...existingUser} = existingUser //Destructuring with Rest Syntax hiding pass field 
+     const { password: _password , ...user} = existingUser //Destructuring with Rest Syntax hiding pass field 
+     redis.set(`user:${existingUser.id}` , JSON.stringify(user) , "EX" , config.REDIS_USER_TTL) //CACHING USER DATA IN REDIS 
 
-     return { accessToken, refreshToken, loggedInUser: existingUser } // returning  to controller 
+     return { accessToken, refreshToken, loggedInUser: user } // returning  to controller 
 
 
 }

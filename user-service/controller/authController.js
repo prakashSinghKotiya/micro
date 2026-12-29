@@ -34,7 +34,7 @@ export const  generateOtp = async(req,res,next)=>{
 export const  verify = async(req,res,next)=>{
 
     const  {otp  } = req.body 
-    const sessionId = req.coookie.otp_session 
+    const sessionId = req.coookies.otp_session 
 
     const user = await verifyOTP(otp , sessionId) // inside this only we re registering user ,creating acc   this user is created user detail
 
@@ -70,7 +70,7 @@ export const  Login = async(req,res,next)=>{
 
 export const  rotateRefreshtoken = async(req,res,next)=>{
 
-     const reftoken = req.cookie.refreshToken
+     const reftoken = req.cookies.refreshToken
           if(!reftoken){
           throw new UnauthorizedError("Refresh token is missing", "LOGIN AGAIN")
      }
